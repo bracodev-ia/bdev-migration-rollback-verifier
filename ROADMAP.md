@@ -66,3 +66,16 @@
 - Automatic framework detection
 - Modular and extensible architecture
 - Validated for 10 agent platforms (opencode, codex, claude, copilot, gemini, cursor, claw, hermes, generic, aiding)
+
+### v0.0.2 (Current)
+- **Guardrails implemented:**
+  - Custom error classes (VerificationError, ParsingError, FrameworkDetectionError, FileAccessError, InvalidInputError)
+  - Error utilities (isVerificationError, getErrorCode, getExitCode)
+  - GuardrailConfig with validation
+  - VerificationFlags parser
+  - Strict file size limits
+  - Max files per directory limits
+  - Exit codes for CI/CD integration
+  - JSON output support with --json flag
+  - Verbose error output with --verbose flag
+- **Unit tests:** 31 passing tests for errors and guardrails

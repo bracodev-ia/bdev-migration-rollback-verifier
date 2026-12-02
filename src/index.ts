@@ -10,6 +10,24 @@ import {
     TypeormParser, 
     AlembicParser 
 } from './parsers/migration-parsers';
+import {
+    VerificationError,
+    ParsingError,
+    FrameworkDetectionError,
+    FileAccessError,
+    InvalidInputError,
+    isVerificationError,
+    getErrorCode,
+    getExitCode
+} from './utils/errors';
+import {
+    GuardrailConfig,
+    VerificationFlags,
+    DEFAULT_GUARDRAIL_CONFIG,
+    mergeConfig,
+    validateConfig,
+    parseFlags
+} from './config/guardrails';
 
 export type { 
     MigrationOperationType, 
@@ -23,6 +41,8 @@ export type {
 
 export type { MigrationFramework, ParsedMigration, FrameworkParser } from './models/parser';
 
+export type { GuardrailConfig, VerificationFlags };
+
 const PARSERS: FrameworkParser[] = [
     new LaravelParser(),
     new KnexParser(),
@@ -34,24 +54,44 @@ const PARSERS: FrameworkParser[] = [
 export class MigrationRollbackVerifier {
     private parserMap: Map<MigrationFramework, FrameworkParser> = new Map();
     private analyzer: MigrationAnalyzer;
+    private config: GuardrailConfig;
 
-    constructor() {
+    constructor(config?: Partial<GuardrailConfig>) {
         for (const parser of PARSERS) {
             this.parserMap.set(parser.framework, parser);
         }
         this.analyzer = new MigrationAnalyzer();
+        this.config = mergeConfig(DEFAULT_GUARDRAIL_CONFIG, config || {});
+        
+        const configErrors = validateConfig(this.config);
+        if (configErrors.length > 0) {
+            throw new InvalidInputError(
+                `Invalid configuration: ${configErrors.join(', ')}`,
+                config
+            );
+        }
     }
 
     verifyFile(filePath: string, content?: string): VerificationResult {
-        const migrationContent = content || readFileSync(filePath, 'utf-8');
+        if (!filePath || typeof filePath !== 'string') {
+            throw new InvalidInputError('File path is required and must be a string', filePath);
+        }
+
+        const fileStats = this.validateFileAccess(filePath);
+        if (!fileStats) {
+            throw new FileAccessError(filePath, 'File does not exist or is not accessible');
+        }
+
+        if (fileStats.size > this.config.maxFileSize) {
+            throw new FileAccessError(filePath, `File size (${fileStats.size}) exceeds maximum (${this.config.maxFileSize})`);
+        }
+
+        const migrationContent = content || this.readFileSafely(filePath);
         
         const parser = this.detectFramework(migrationContent, filePath);
         
         if (!parser) {
-            return this.createErrorResult(
-                filePath, 
-                'Unable to detect migration framework'
-            );
+            throw new FrameworkDetectionError(migrationContent);
         }
 
         const parsed = parser.parse(migrationContent, filePath);
@@ -62,22 +102,52 @@ export class MigrationRollbackVerifier {
         const result = this.analyzer.verifyRollback(upOps, downOps, filePath);
         result.file.framework = parser.framework;
         
+        if (this.config.failOnWarning && result.summary.warnings > 0) {
+            throw new VerificationError(
+                `Verification failed with ${result.summary.warnings} warnings in ${filePath}`,
+                'WARNING_THRESHOLD_EXCEEDED',
+                1
+            );
+        }
+
+        if (result.issues.length > this.config.maxIssues) {
+            throw new VerificationError(
+                `Too many issues (${result.issues.length}) - exceeds maximum of ${this.config.maxIssues}`,
+                'MAX_ISSUES_EXCEEDED',
+                1
+            );
+        }
+        
         return result;
     }
 
     verifyDirectory(directoryPath: string, recursive: boolean = true): VerificationResult[] {
+        if (!directoryPath || typeof directoryPath !== 'string') {
+            throw new InvalidInputError('Directory path is required and must be a string', directoryPath);
+        }
+
+        const dirStats = this.validateFileAccess(directoryPath);
+        if (!dirStats || !dirStats.isDirectory()) {
+            throw new FileAccessError(directoryPath, 'Path is not a directory or does not exist');
+        }
+
         const results: VerificationResult[] = [];
         const files = this.getMigrationFiles(directoryPath, recursive);
+
+        if (files.length > this.config.maxFilesPerDirectory) {
+            throw new VerificationError(
+                `Too many files (${files.length}) - exceeds maximum of ${this.config.maxFilesPerDirectory}`,
+                'MAX_FILES_EXCEEDED',
+                1
+            );
+        }
 
         for (const filePath of files) {
             try {
                 const result = this.verifyFile(filePath);
                 results.push(result);
             } catch (error) {
-                results.push(this.createErrorResult(
-                    filePath, 
-                    error instanceof Error ? error.message : 'Unknown error'
-                ));
+                results.push(this.createErrorResultFromError(filePath, error));
             }
         }
 
@@ -85,15 +155,19 @@ export class MigrationRollbackVerifier {
     }
 
     detectFramework(content: string, filePath: string): FrameworkParser | null {
+        if (!content || typeof content !== 'string') {
+            return null;
+        }
+
         const extension = extname(filePath).toLowerCase();
         const parserByExt = this.getParserByExtension(extension);
         
-        if (parserByExt) {
+        if (parserByExt && this.isFrameworkAllowed(parserByExt.framework)) {
             return parserByExt;
         }
 
         for (const parser of PARSERS) {
-            if (parser.canParse(content, filePath)) {
+            if (this.isFrameworkAllowed(parser.framework) && parser.canParse(content, filePath)) {
                 return parser;
             }
         }
@@ -103,6 +177,30 @@ export class MigrationRollbackVerifier {
 
     getSupportedFrameworks(): MigrationFramework[] {
         return Array.from(this.parserMap.keys());
+    }
+
+    getConfig(): GuardrailConfig {
+        return { ...this.config };
+    }
+
+    private readFileSafely(filePath: string): string {
+        try {
+            return readFileSync(filePath, 'utf-8');
+        } catch (error) {
+            throw new FileAccessError(filePath, (error as Error).message);
+        }
+    }
+
+    private validateFileAccess(filePath: string): ReturnType<typeof statSync> | null {
+        try {
+            return statSync(filePath);
+        } catch {
+            return null;
+        }
+    }
+
+    private isFrameworkAllowed(framework: MigrationFramework): boolean {
+        return this.config.allowedFrameworks.includes(framework);
     }
 
     private getParserByExtension(extension: string): FrameworkParser | null {
@@ -137,13 +235,6 @@ export class MigrationRollbackVerifier {
     }
 
     private isMigrationFile(filePath: string): boolean {
-        const migrationsDirNames = [
-            'migrations',
-            'database/migrations',
-            'db/migrations',
-            'data/migrations'
-        ];
-        
         const fileName = basename(filePath).toLowerCase();
         
         const isMigrationByName = 
@@ -152,7 +243,7 @@ export class MigrationRollbackVerifier {
             fileName.startsWith('_') && fileName.includes('.py');
         
         const extension = extname(filePath).toLowerCase();
-        const validExtensions = ['.php', '.js', '.ts', '.py', '.sql'];
+        const validExtensions = this.config.allowedExtensions;
         
         return validExtensions.includes(extension) && isMigrationByName;
     }
@@ -196,14 +287,48 @@ export class MigrationRollbackVerifier {
             }
         };
     }
+
+    private createErrorResultFromError(filePath: string, error: unknown): VerificationResult {
+        const message = isVerificationError(error) 
+            ? error.message 
+            : (error as Error).message;
+        
+        const code = isVerificationError(error)
+            ? error.code
+            : 'UNKNOWN_ERROR';
+
+        return {
+            isValid: false,
+            file: {
+                filePath,
+                fileName: basename(filePath),
+                framework: 'unknown',
+                operations: [],
+                rollbackOperations: []
+            },
+            issues: [{
+                severity: 'error',
+                code,
+                message,
+                filePath
+            }],
+            summary: {
+                totalOperations: 0,
+                totalRollbackOperations: 0,
+                errors: 1,
+                warnings: 0,
+                info: 0
+            }
+        };
+    }
 }
 
-export function createVerifier(): MigrationRollbackVerifier {
-    return new MigrationRollbackVerifier();
+export function createVerifier(config?: Partial<GuardrailConfig>): MigrationRollbackVerifier {
+    return new MigrationRollbackVerifier(config);
 }
 
-export function verifyMigrations(path: string): VerificationResult[] {
-    const verifier = createVerifier();
+export function verifyMigrations(path: string, config?: Partial<GuardrailConfig>): VerificationResult[] {
+    const verifier = createVerifier(config);
     
     const stat = statSync(path);
     
@@ -211,6 +336,37 @@ export function verifyMigrations(path: string): VerificationResult[] {
         return verifier.verifyDirectory(path);
     } else {
         return [verifier.verifyFile(path)];
+    }
+}
+
+export function runWithGuardrails(
+    path: string,
+    flags: VerificationFlags,
+    config?: Partial<GuardrailConfig>
+): VerificationResult[] {
+    const fullConfig = mergeConfig(DEFAULT_GUARDRAIL_CONFIG, {
+        enableStrictMode: flags.strict,
+        failOnWarning: flags.strict,
+        ...config
+    });
+
+    try {
+        return verifyMigrations(path, fullConfig);
+    } catch (error) {
+        const exitCode = getExitCode(error);
+        if (flags.json) {
+            console.error(JSON.stringify({
+                error: isVerificationError(error) ? error.toJSON() : (error as Error).message,
+                exitCode
+            }, null, 2));
+        } else {
+            console.error(`Error: ${(error as Error).message}`);
+            if (flags.verbose && isVerificationError(error)) {
+                console.error(`Code: ${error.code}`);
+                console.error(`Stack: ${error.stack}`);
+            }
+        }
+        process.exit(exitCode);
     }
 }
 
@@ -222,3 +378,21 @@ export {
     TypeormParser, 
     AlembicParser 
 } from './parsers/migration-parsers';
+
+export {
+    VerificationError,
+    ParsingError,
+    FrameworkDetectionError,
+    FileAccessError,
+    InvalidInputError,
+    isVerificationError,
+    getErrorCode,
+    getExitCode
+} from './utils/errors';
+
+export {
+    DEFAULT_GUARDRAIL_CONFIG,
+    mergeConfig,
+    validateConfig,
+    parseFlags
+} from './config/guardrails';
