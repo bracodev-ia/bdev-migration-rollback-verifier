@@ -30,5 +30,8 @@ coverage/
 # Typescript
 *.tsbuildinfo
 
+# Manual test scripts
+test*.js
+
 # OpenCode
-.opencode/cache/test*.js
+.opencode/cache/
