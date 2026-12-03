@@ -1,0 +1,41 @@
+{
+  "evals": [
+    {
+      "id": "laravel-migration-rollback",
+      "prompt": "Verify migration file at bdev-migration-rollback-verifier/test1.php",
+      "should_trigger": true,
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "Schema::dropIfExists"
+        },
+        {
+          "type": "valid_json",
+          "path": "result"
+        }
+      ]
+    },
+    {
+      "id": "knex-missing-rollback",
+      "prompt": "Verify migration file at bdev-migration-rollback-verifier/test2.js",
+      "should_trigger": true,
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "missing rollback"
+        }
+      ]
+    },
+    {
+      "id": "prisma-destructive-drop",
+      "prompt": "Verify migration file at bdev-migration-rollback-verifier/test3.sql",
+      "should_trigger": true,
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "DROP COLUMN"
+        }
+      ]
+    }
+  ]
+}
