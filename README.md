@@ -2,7 +2,7 @@
 
 *An AI agent skill that checks database migrations for valid rollback paths and destructive schema operations.*
 
-![Version](https://img.shields.io/badge/Version-0.0.2-informational)
+![Version](https://img.shields.io/badge/Version-0.0.3-informational)
 ![Skill](https://img.shields.io/badge/OpenCode-Skills-blue)
 
 🌐 **English** | [Español](README.es.md)
@@ -105,11 +105,29 @@ See [evals/evals.json](./evals/evals.json) for benchmark scenarios.
 
 ## Guardrails & Verification
 
+### Hard Boundaries
 - **Never modify or delete migration files** — tool only reads and reports
-- **Never attempt database connections** — static analysis only
+- **Never attempt database connections** — static analysis only  
 - **Never read `.env` or secret files** — parse migration source code only
+- **Never assume migration will run in production** — verify locally first
+- **Never ignore warnings** — treat as potential deploy blockers
 
-**Verification**: Exit code 0 = success, 1 = errors/warnings found.
+### Pass/Fail Conditions
+- **Pass**: Exit code `0` AND `isValid: true` for all files, no errors
+- **Fail**: Exit code `1` if any error found, or warnings with `--strict` flag
+
+### Examples
+
+```bash
+# Verify single migration
+npx bdev-migration-rollback-verifier ./migrations/2024_01_01_create_users.php
+
+# Verify entire directory
+npx bdev-migration-rollback-verifier ./database/migrations
+
+# Strict mode (fail on warnings)
+npx bdev-migration-rollback-verifier ./migrations --strict
+```
 
 ## Contributing
 
