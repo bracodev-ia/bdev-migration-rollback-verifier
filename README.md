@@ -2,18 +2,10 @@
 
 *An AI agent skill that checks database migrations for valid rollback paths and destructive schema operations.*
 
-[![opencode](https://img.shields.io/badge/opencode-validated-green)](./BADGES.md)
-[![codex](https://img.shields.io/badge/codex-validated-green)](./BADGES.md)
-[![claude](https://img.shields.io/badge/claude-validated-green)](./BADGES.md)
-[![copilot](https://img.shields.io/badge/copilot-validated-green)](./BADGES.md)
-[![gemini](https://img.shields.io/badge/gemini-validated-green)](./BADGES.md)
-[![cursor](https://img.shields.io/badge/cursor-validated-green)](./BADGES.md)
-[![claw](https://img.shields.io/badge/claw-validated-green)](./BADGES.md)
-[![hermes](https://img.shields.io/badge/hermes-validated-green)](./BADGES.md)
-[![generic](https://img.shields.io/badge/generic-validated-green)](./BADGES.md)
-[![aider](https://img.shields.io/badge/aider-validated-green)](./BADGES.md)
+![Version](https://img.shields.io/badge/Version-0.0.2-informational)
+![Skill](https://img.shields.io/badge/OpenCode-Skills-blue)
 
-Validated with [agent-skills-lint](https://github.com/swarmclawai/agent-skills-lint)
+🌐 **English** | [Español](README.es.md)
 
 ## Features
 
@@ -106,6 +98,22 @@ results.forEach(result => {
 ## Roadmap
 
 See [ROADMAP.md](./ROADMAP.md) for planned features and improvements.
+
+## Evaluation
+
+See [evals/evals.json](./evals/evals.json) for benchmark scenarios.
+
+## Guardrails & Verification
+
+- **Never modify or delete migration files** — tool only reads and reports
+- **Never attempt database connections** — static analysis only
+- **Never read `.env` or secret files** — parse migration source code only
+
+**Verification**: Exit code 0 = success, 1 = errors/warnings found.
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 

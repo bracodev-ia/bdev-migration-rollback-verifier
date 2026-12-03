@@ -1,6 +1,6 @@
 {
   "name": "bdev-migration-rollback-verifier",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "An AI agent skill that checks database migrations for valid rollback paths and destructive schema operations.",
   "main": "dist/index.js",
   "type": "module",
