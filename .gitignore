@@ -1,41 +1,34 @@
 # Dependencies
 node_modules/
-package-lock.json
 
 # Build output
 dist/
-build/
-*.js
-*.js.map
-*.d.ts
-*.d.ts.map
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
 # Environment
 .env
 .env.local
 .env.*.local
 
-# Testing
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Test
 coverage/
 .nyc_output/
 
-# Temporary
-tmp/
-temp/
-*.tmp
+# Typescript
+*.tsbuildinfo
+
+# OpenCode
+.opencode/cache/test*.js
