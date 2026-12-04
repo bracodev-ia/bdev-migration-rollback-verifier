@@ -1,6 +1,6 @@
 import type { MigrationOperation } from '../models/migration';
 
-export type MigrationFramework = 'laravel' | 'knex' | 'prisma' | 'typeorm' | 'alembic';
+export type MigrationFramework = 'laravel' | 'knex' | 'prisma' | 'typeorm' | 'alembic' | 'sequelize' | 'flyway' | 'django';
 
 export interface ParsedMigration {
     framework: MigrationFramework;

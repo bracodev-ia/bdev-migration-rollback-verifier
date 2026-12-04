@@ -36,6 +36,54 @@
           "value": "DROP COLUMN"
         }
       ]
+    },
+    {
+      "id": "sequelize-complete-rollback",
+      "prompt": "Verify Sequelize migration has up() and down() symmetry",
+      "should_trigger": true,
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "up"
+        },
+        {
+          "type": "contains",
+          "value": "down"
+        }
+      ]
+    },
+    {
+      "id": "flyway-sql-migration",
+      "prompt": "Verify Flyway SQL migration file",
+      "should_trigger": true,
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "CREATE TABLE"
+        }
+      ]
+    },
+    {
+      "id": "django-alter-field",
+      "prompt": "Verify Django migration alters field correctly",
+      "should_trigger": true,
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "AlterField"
+        }
+      ]
+    },
+    {
+      "id": "typeorm-entity-change",
+      "prompt": "Verify TypeORM migration handles entity changes",
+      "should_trigger": true,
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "Entity"
+        }
+      ]
     }
   ]
 }

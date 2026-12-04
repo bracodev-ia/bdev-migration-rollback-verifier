@@ -435,3 +435,169 @@ export class AlembicParser implements FrameworkParser {
         return operations;
     }
 }
+
+export class SequelizeParser implements FrameworkParser {
+    framework: MigrationFramework = 'sequelize';
+
+    canParse(content: string): boolean {
+        return content.includes('sequelize') && 
+               (content.includes('queryInterface') || content.includes('Sequelize'));
+    }
+
+    parse(content: string, filePath: string): ParsedMigration {
+        const upMatch = content.match(/up\s*:\s*(?:async\s*)?\([^)]*\)\s*=>?\s*\{?([\s\S]*?)(?=\n\s*(?:down|module\.exports|\}))/);
+        const downMatch = content.match(/down\s*:\s*(?:async\s*)?\([^)]*\)\s*=>?\s*\{?([\s\S]*?)(?=\n\s*(?:module\.exports|\}))/);
+        
+        const timestampMatch = filePath.match(/(\d{14})/);
+
+        return {
+            framework: this.framework,
+            upOperations: upMatch ? [this.extractOperations(upMatch[1])] : [],
+            downOperations: downMatch ? [this.extractOperations(downMatch[1])] : [],
+            metadata: {
+                version: timestampMatch?.[1]
+            }
+        };
+    }
+
+    private extractOperations(body: string): MigrationOperation[] {
+        const operations: MigrationOperation[] = [];
+        
+        const createMatches = body.matchAll(/createTable\(['"](.+?)['"]/g);
+        for (const match of createMatches) {
+            operations.push({ type: 'create_table', tableName: match[1] });
+        }
+
+        const dropMatches = body.matchAll(/dropTable\(['"](.+?)['"]/g);
+        for (const match of dropMatches) {
+            operations.push({ type: 'drop_table', tableName: match[1] });
+        }
+
+        const addColumnMatches = body.matchAll(/addColumn\s*\(\s*['"](.+?)['"]\s*,\s*['"](.+?)['"]/g);
+        for (const match of addColumnMatches) {
+            operations.push({ type: 'add_column', tableName: match[1], columnName: match[2] });
+        }
+
+        const removeColumnMatches = body.matchAll(/removeColumn\s*\(\s*['"](.+?)['"]\s*,\s*['"](.+?)['"]/g);
+        for (const match of removeColumnMatches) {
+            operations.push({ type: 'drop_column', tableName: match[1], columnName: match[2] });
+        }
+
+        return operations;
+    }
+}
+
+export class FlywayParser implements FrameworkParser {
+    framework: MigrationFramework = 'flyway';
+
+    canParse(content: string): boolean {
+        return content.match(/V\d+__.*\.sql/) !== null ||
+               content.includes('CREATE TABLE') ||
+               content.includes('ALTER TABLE');
+    }
+
+    parse(content: string, filePath: string): ParsedMigration {
+        const versionMatch = filePath.match(/V(\d+)__/);
+        
+        const upOperations: MigrationOperation[] = [];
+        
+        const createMatches = content.matchAll(/CREATE TABLE ['"]?(\w+)['"]?/gi);
+        for (const match of createMatches) {
+            upOperations.push({ type: 'create_table', tableName: match[1] });
+        }
+
+        const dropMatches = content.matchAll(/DROP TABLE ['"]?(\w+)['"]?/gi);
+        for (const match of dropMatches) {
+            upOperations.push({ type: 'drop_table', tableName: match[1] });
+        }
+
+        const alterMatches = content.matchAll(/ALTER TABLE ['"]?(\w+)['"]?/gi);
+        for (const match of alterMatches) {
+            upOperations.push({ type: 'alter_table', tableName: match[1] });
+        }
+
+        return {
+            framework: this.framework,
+            upOperations,
+            downOperations: [],
+            metadata: {
+                version: versionMatch?.[1]
+            }
+        };
+    }
+
+    extractOperations(operations: unknown[]): MigrationOperation[] {
+        return [];
+    }
+}
+
+export class DjangoParser implements FrameworkParser {
+    framework: MigrationFramework = 'django';
+
+    canParse(content: string): boolean {
+        return content.includes('class Migration') || 
+               content.includes('migrations.Migration') ||
+               content.includes('operations =');
+    }
+
+    parse(content: string, filePath: string): ParsedMigration {
+        const operationsMatch = content.match(/operations\s*=\s*\[([\s\S]*?)\]/);
+        
+        const upOperations: MigrationOperation[] = [];
+        
+        if (operationsMatch) {
+            const ops = this.extractOperations(operationsMatch[1]);
+            upOperations.push(...ops);
+        }
+
+        return {
+            framework: this.framework,
+            upOperations,
+            downOperations: [],
+            metadata: {
+                description: filePath.replace('.py', '').split('_').slice(3).join(' ')
+            }
+        };
+    }
+
+    private extractOperations(body: string): MigrationOperation[] {
+        const operations: MigrationOperation[] = [];
+        
+        const createTableMatches = body.matchAll(/CreateModel\(['"](.+?)['"]/g);
+        for (const match of createTableMatches) {
+            operations.push({ type: 'create_table', tableName: match[1] });
+        }
+
+        const deleteModelMatches = body.matchAll(/DeleteModel\(['"](.+?)['"]/g);
+        for (const match of deleteModelMatches) {
+            operations.push({ type: 'drop_table', tableName: match[1] });
+        }
+
+        const addFieldMatches = body.matchAll(/AddField\(['"](.+?)['"],\s*['"](.+?)['"]/g);
+        for (const match of addFieldMatches) {
+            operations.push({ type: 'add_column', tableName: match[1], columnName: match[2] });
+        }
+
+        const alterFieldMatches = body.matchAll(/AlterField\(['"](.+?)['"],\s*['"](.+?)['"]/g);
+        for (const match of alterFieldMatches) {
+            operations.push({ type: 'modify_column', tableName: match[1], columnName: match[2] });
+        }
+
+        const removeFieldMatches = body.matchAll(/RemoveField\(['"](.+?)['"],\s*['"](.+?)['"]/g);
+        for (const match of removeFieldMatches) {
+            operations.push({ type: 'drop_column', tableName: match[1], columnName: match[2] });
+        }
+
+        const renameFieldMatches = body.matchAll(/RenameField\(['"](.+?)['"],\s*old_name=['"](.+?)['"],\s*new_name=['"](.+?)['"]/g);
+        for (const match of renameFieldMatches) {
+            operations.push({ 
+                type: 'rename_column', 
+                tableName: match[1], 
+                columnName: match[2], 
+                newColumnName: match[3] 
+            });
+        }
+
+        return operations;
+    }
+}
