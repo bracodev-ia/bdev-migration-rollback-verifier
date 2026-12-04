@@ -1,6 +1,18 @@
-# Migration Rollback Verifier
+<p align="center">
+  <img src="./splash.webp" alt="Migration Rollback Verifier" width="400" />
+</p>
 
-*Skill para agentes de IA que verifica que las migraciones de base de datos tengan un rollback seguro y evita operaciones destructivas.*
+<p align="center">
+  <a href="#-características">Características</a> •
+  <a href="#instalación">Instalar</a> •
+  <a href="#uso">Uso</a> •
+  <a href="#frameworks-soportados">Soportados</a> •
+  <a href="#reglas-de-verificación">Reglas</a> •
+  <a href="#contribuir">Contribuir</a> •
+  <a href="#licencia">Licencia</a>
+</p>
+
+<div align="center">
 
 [![opencode](https://img.shields.io/badge/opencode-validated-green)](./BADGES.md)
 [![codex](https://img.shields.io/badge/codex-validated-green)](./BADGES.md)
@@ -13,7 +25,13 @@
 [![generic](https://img.shields.io/badge/generic-validated-green)](./BADGES.md)
 [![aider](https://img.shields.io/badge/aider-validated-green)](./BADGES.md)
 
+*Skill para agentes de IA que verifica que las migraciones de base de datos tengan un rollback seguro y evita operaciones destructivas.*
+
+🌐 [English](README.md) | **Español**
+
 Validado con [agent-skills-lint](https://github.com/swarmclawai/agent-skills-lint)
+
+</div>
 
 ## Características
 
@@ -107,10 +125,42 @@ results.forEach(result => {
 
 Ver [ROADMAP.md](./ROADMAP.md) para características y mejoras planeadas.
 
+## Evaluación
+
+Ver [evals/evals.json](./evals/evals.json) para escenarios de evaluación.
+
+## Guardrails y Verificación
+
+### Límites Duros
+
+- **Nunca modificar o eliminar archivos de migraciones** — la herramienta solo lee y reporta
+- **Nunca intentar conexiones a la base de datos** — solo análisis estático
+- **Nunca leer archivos `.env` o secretos** — solo parsear el código fuente de la migración
+- **Nunca asumir que la migración se ejecutará en producción** — verificar primero localmente
+- **Nunca ignorar las advertencias** — tratarlas como posibles bloqueadores de deployment
+
+### Condiciones de Éxito/Fallo
+
+- **Éxito**: Código de salida `0` Y `isValid: true` para todos los archivos, sin errores
+- **Fallo**: Código de salida `1` si se encuentra algún error, o advertencias con flag `--strict`
+
+### Ejemplos
+
+```bash
+# Verificar una migración
+npx bdev-migration-rollback-verifier ./migrations/2024_01_01_create_users.php
+
+# Verificar todo un directorio
+npx bdev-migration-rollback-verifier ./database/migrations
+
+# Modo estricto (fallar en advertencias)
+npx bdev-migration-rollback-verifier ./migrations --strict
+```
+
+## Contribuir
+
+Ver [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 ## Licencia
 
 [Licencia MIT](./LICENSE)
-
-## English Overview
-
-An AI agent skill that checks database migrations for valid rollback paths and destructive schema operations.
