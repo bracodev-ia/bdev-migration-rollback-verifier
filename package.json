@@ -7,7 +7,19 @@
     "email": "dev@braco.dev",
     "url": "https://braco.dev"
   },
-  "keywords": [],
+  "keywords": [
+    "opencode",
+    "ai-agent",
+    "agent-skill",
+    "database",
+    "migrations",
+    "rollback",
+    "schema",
+    "sql",
+    "devops",
+    "ci-cd",
+    "bdev"
+  ],
   "license": "Apache-2.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
