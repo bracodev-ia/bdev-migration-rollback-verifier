@@ -1,4 +1,4 @@
-import type { MigrationOperation } from '../models/migration';
+import type { MigrationOperation } from '../models/migration.js';
 
 export type MigrationFramework = 'laravel' | 'knex' | 'prisma' | 'typeorm' | 'alembic' | 'sequelize' | 'flyway' | 'django';
 

@@ -1,4 +1,4 @@
-import type { MigrationOperation } from '../models/migration';
+import type { MigrationOperation } from '../models/migration.js';
 
 const IDENTIFIER = '`[^`]+`|"[^"]+"|\\[[^\\]]+\\]|[A-Za-z_][A-Za-z0-9_$]*';
 

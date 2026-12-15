@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'fs';
 import { basename, dirname, join } from 'path';
-import type { MigrationFramework, ParsedMigration, FrameworkParser } from '../models/parser';
-import type { MigrationOperation, MigrationOperationType } from '../models/migration';
-import { extractSqlOperations } from './sql-parser';
+import type { MigrationFramework, ParsedMigration, FrameworkParser } from '../models/parser.js';
+import type { MigrationOperation, MigrationOperationType } from '../models/migration.js';
+import { extractSqlOperations } from './sql-parser.js';
 
 export class LaravelParser implements FrameworkParser {
     framework: MigrationFramework = 'laravel';

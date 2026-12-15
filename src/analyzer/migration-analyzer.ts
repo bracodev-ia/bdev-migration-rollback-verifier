@@ -1,4 +1,4 @@
-import type { MigrationOperation, MigrationOperationType, VerificationIssue, VerificationResult } from '../models/migration';
+import type { MigrationOperation, MigrationOperationType, VerificationIssue, VerificationResult } from '../models/migration.js';
 
 export class MigrationAnalyzer {
     private destructiveOperations: Set<MigrationOperationType> = new Set([

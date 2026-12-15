@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, basename, extname } from 'path';
-import type { MigrationFramework, FrameworkParser } from './models/parser';
-import type { MigrationOperation, VerificationResult } from './models/migration';
-import { MigrationAnalyzer } from './analyzer/migration-analyzer';
+import type { MigrationFramework, FrameworkParser } from './models/parser.js';
+import type { MigrationOperation, VerificationResult } from './models/migration.js';
+import { MigrationAnalyzer } from './analyzer/migration-analyzer.js';
 import { 
     LaravelParser, 
     KnexParser, 
@@ -12,7 +12,7 @@ import {
     SequelizeParser,
     FlywayParser,
     DjangoParser
-} from './parsers/migration-parsers';
+} from './parsers/migration-parsers.js';
 import {
     VerificationError,
     ParsingError,
@@ -22,7 +22,7 @@ import {
     isVerificationError,
     getErrorCode,
     getExitCode
-} from './utils/errors';
+} from './utils/errors.js';
 import {
     GuardrailConfig,
     VerificationFlags,
@@ -30,7 +30,7 @@ import {
     mergeConfig,
     validateConfig,
     parseFlags
-} from './config/guardrails';
+} from './config/guardrails.js';
 
 export type { 
     MigrationOperationType, 
@@ -40,9 +40,9 @@ export type {
     VerificationResult,
     ColumnDefinition,
     TableDefinition
-} from './models/migration';
+} from './models/migration.js';
 
-export type { MigrationFramework, ParsedMigration, FrameworkParser } from './models/parser';
+export type { MigrationFramework, ParsedMigration, FrameworkParser } from './models/parser.js';
 
 export type { GuardrailConfig, VerificationFlags };
 
@@ -414,7 +414,7 @@ export function runWithGuardrails(
     }
 }
 
-export { MigrationAnalyzer } from './analyzer/migration-analyzer';
+export { MigrationAnalyzer } from './analyzer/migration-analyzer.js';
 export { 
     LaravelParser, 
     KnexParser, 
@@ -424,7 +424,7 @@ export {
     SequelizeParser,
     FlywayParser,
     DjangoParser
-} from './parsers/migration-parsers';
+} from './parsers/migration-parsers.js';
 
 export {
     VerificationError,
@@ -435,11 +435,11 @@ export {
     isVerificationError,
     getErrorCode,
     getExitCode
-} from './utils/errors';
+} from './utils/errors.js';
 
 export {
     DEFAULT_GUARDRAIL_CONFIG,
     mergeConfig,
     validateConfig,
     parseFlags
-} from './config/guardrails';
+} from './config/guardrails.js';
