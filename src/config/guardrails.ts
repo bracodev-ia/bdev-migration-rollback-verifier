@@ -22,7 +22,16 @@ export const DEFAULT_GUARDRAIL_CONFIG: GuardrailConfig = {
     maxFileSize: 10 * 1024 * 1024,
     maxFilesPerDirectory: 1000,
     allowedExtensions: ['.php', '.js', '.ts', '.py', '.sql'],
-    allowedFrameworks: ['laravel', 'knex', 'prisma', 'typeorm', 'alembic'],
+    allowedFrameworks: [
+        'laravel',
+        'knex',
+        'prisma',
+        'typeorm',
+        'alembic',
+        'sequelize',
+        'flyway',
+        'django'
+    ],
     enableStrictMode: false,
     failOnWarning: false,
     maxIssues: 100,

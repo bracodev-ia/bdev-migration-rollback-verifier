@@ -8,7 +8,10 @@ import {
     KnexParser, 
     PrismaParser, 
     TypeormParser, 
-    AlembicParser 
+    AlembicParser,
+    SequelizeParser,
+    FlywayParser,
+    DjangoParser
 } from './parsers/migration-parsers';
 import {
     VerificationError,
@@ -48,7 +51,10 @@ const PARSERS: FrameworkParser[] = [
     new KnexParser(),
     new PrismaParser(),
     new TypeormParser(),
-    new AlembicParser()
+    new AlembicParser(),
+    new SequelizeParser(),
+    new FlywayParser(),
+    new DjangoParser()
 ];
 
 export class MigrationRollbackVerifier {
@@ -376,7 +382,10 @@ export {
     KnexParser, 
     PrismaParser, 
     TypeormParser, 
-    AlembicParser 
+    AlembicParser,
+    SequelizeParser,
+    FlywayParser,
+    DjangoParser
 } from './parsers/migration-parsers';
 
 export {
