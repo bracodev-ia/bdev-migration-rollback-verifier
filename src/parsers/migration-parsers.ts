@@ -34,7 +34,7 @@ export class LaravelParser implements FrameworkParser {
 
     private extractMethodBody(content: string, methodName: string): string | null {
         const methodPattern = new RegExp(
-            `public\\s+function\\s+${methodName}\\s*\\(\\s*\\)\\s*\\{`,
+            `public\\s+function\\s+${methodName}\\s*\\(\\s*\\)\\s*(?::\\s*[^{;]+)?\\{`,
             'g'
         );
         
