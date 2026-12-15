@@ -37,8 +37,9 @@ Validado con [agent-skills-lint](https://github.com/swarmclawai/agent-skills-lin
 
 - Verifica la simetría entre los métodos `up()` y `down()`
 - Advierte sobre eliminaciones destructivas y columnas sin valor por defecto
-- Compatible con migraciones de Laravel, Knex, Prisma, TypeORM y Alembic
-- Detecta el framework de migración automáticamente
+- Compatible con migraciones de Laravel, Knex, Prisma, TypeORM, Alembic, Sequelize, Flyway y Django
+- Detecta el framework de migración automáticamente a partir del contenido del archivo
+- Resuelve scripts de rollback externos para Prisma y Flyway
 - Proporciona sugerencias para alternativas más seguras
 - Arquitectura modular y extensible
 
@@ -67,8 +68,18 @@ npm install
 ### CLI
 
 ```bash
-npx ts-node src/index.ts <ruta-a-migracion>
+npx bdev-migration-rollback-verifier <ruta> [--strict] [--json] [--verbose]
 ```
+
+| Opción | Descripción |
+|--------|-------------|
+| `--strict`, `-s` | Tratar las advertencias como errores |
+| `--json`, `-j` | Imprimir los resultados en JSON |
+| `--verbose`, `-v` | Imprimir códigos de error y stack traces |
+| `--help`, `-h` | Mostrar la ayuda |
+| `--version`, `-V` | Mostrar la versión |
+
+Códigos de salida: `0` válido, `1` se encontraron errores (o advertencias con `--strict`), `5` entrada inválida.
 
 ### API
 
@@ -104,6 +115,9 @@ results.forEach(result => {
 - **Prisma** (.sql)
 - **TypeORM** (.ts)
 - **Alembic** (.py)
+- **Sequelize** (.js, .ts)
+- **Flyway** (.sql)
+- **Django** (.py)
 
 ## Reglas de Verificación
 
@@ -115,6 +129,7 @@ results.forEach(result => {
 
 - Operaciones destructivas: DROP TABLE, DROP COLUMN
 - Columnas sin valores por defecto que son NOT NULL
+- `NO_NATIVE_ROLLBACK`: el framework no tiene mecanismo de rollback y no se encontró un script de rollback (Prisma espera `down.sql` o `rollback.sql`, Flyway espera `U<version>__*.sql`)
 
 ### Info
 

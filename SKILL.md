@@ -27,11 +27,12 @@ Inspect pending database migrations to ensure safe execution and clean reversibi
 ## Workflow
 
 1. Read all new or modified migration files in the database migrations directory.
-2. Detect the migration framework (Laravel, Knex, Prisma, TypeORM, Alembic) automatically.
+2. Detect the migration framework (Laravel, Knex, Prisma, TypeORM, Alembic, Sequelize, Flyway, Django) automatically from the file content.
 3. Verify that every schema operation in `up()` has a corresponding inverse in `down()`.
-4. Flag destructive operations (`DROP COLUMN`, `TRUNCATE`, non-nullable columns without defaults).
-5. Recommend zero-downtime multi-step alternatives where needed.
-6. Exit with appropriate code: `0` = success, `1` = errors/warnings found.
+4. For Prisma and Flyway, resolve the external rollback script (`down.sql`, `rollback.sql`, `U<version>__*.sql`) when present; otherwise report `NO_NATIVE_ROLLBACK` once instead of one issue per operation.
+5. Flag destructive operations (`DROP COLUMN`, `TRUNCATE`, non-nullable columns without defaults).
+6. Recommend zero-downtime multi-step alternatives where needed.
+7. Exit with appropriate code: `0` = success, `1` = errors/warnings found.
 
 ## Guardrails
 
@@ -65,6 +66,12 @@ Inspect pending database migrations to ensure safe execution and clean reversibi
 - Exit code `1` if `failOnWarning` enabled and warnings exist
 - Throws on: invalid input, framework detection failure, parsing errors
 
+**CLI options:**
+- `--strict`, `-s` — treat warnings as errors
+- `--json`, `-j` — JSON output
+- `--verbose`, `-v` — error codes and stack traces
+- `--help`, `-h`, `--version`, `-V` — help and version
+
 **Output structure:**
 ```json
 {
@@ -90,4 +97,7 @@ npx bdev-migration-rollback-verifier ./database/migrations
 
 # Strict mode (fail on warnings)
 npx bdev-migration-rollback-verifier ./migrations --strict
+
+# JSON output for CI
+npx bdev-migration-rollback-verifier ./migrations --json
 ```

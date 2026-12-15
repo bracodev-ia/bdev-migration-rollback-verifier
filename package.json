@@ -3,15 +3,28 @@
   "version": "0.0.3",
   "description": "An AI agent skill that checks database migrations for valid rollback paths and destructive schema operations.",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "type": "module",
   "bin": {
-    "bdev-migration-rollback-verifier": "./dist/index.js"
+    "bdev-migration-rollback-verifier": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "SKILL.md",
+    "COMMAND.md",
+    "README.md",
+    "README.es.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
   },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build"
   },
   "repository": {
     "type": "git",

@@ -37,8 +37,9 @@
 
 - Verifies symmetry between `up()` and `down()` migration blocks
 - Warns about destructive drops and missing column defaults
-- Supports Laravel, Knex, Prisma, TypeORM, and Alembic migrations
-- Detects migration framework automatically
+- Supports Laravel, Knex, Prisma, TypeORM, Alembic, Sequelize, Flyway and Django migrations
+- Detects migration framework automatically from the file content
+- Resolves external rollback scripts for Prisma and Flyway
 - Provides suggestions for safer alternatives
 - Modular and extensible architecture
 
@@ -67,8 +68,18 @@ npm install
 ### CLI
 
 ```bash
-npx ts-node src/index.ts <path-to-migration>
+npx bdev-migration-rollback-verifier <path> [--strict] [--json] [--verbose]
 ```
+
+| Option | Description |
+|--------|-------------|
+| `--strict`, `-s` | Treat warnings as errors |
+| `--json`, `-j` | Print results as JSON |
+| `--verbose`, `-v` | Print error codes and stack traces |
+| `--help`, `-h` | Show the help text |
+| `--version`, `-V` | Show the version |
+
+Exit codes: `0` valid, `1` errors found (or warnings with `--strict`), `5` invalid input.
 
 ### API
 
@@ -104,6 +115,9 @@ results.forEach(result => {
 - **Prisma** (.sql)
 - **TypeORM** (.ts)
 - **Alembic** (.py)
+- **Sequelize** (.js, .ts)
+- **Flyway** (.sql)
+- **Django** (.py)
 
 ## Verification Rules
 
@@ -115,6 +129,7 @@ results.forEach(result => {
 
 - Destructive operations: DROP TABLE, DROP COLUMN
 - Columns without defaults that are NOT NULL
+- `NO_NATIVE_ROLLBACK`: the framework has no rollback mechanism and no rollback script was found (Prisma expects `down.sql` or `rollback.sql`, Flyway expects `U<version>__*.sql`)
 
 ### Info
 

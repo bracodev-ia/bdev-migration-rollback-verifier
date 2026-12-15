@@ -1,15 +1,18 @@
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, basename, extname } from 'path';
-import type { MigrationFramework, FrameworkParser } from './models/parser';
-import type { MigrationOperation, VerificationResult } from './models/migration';
-import { MigrationAnalyzer } from './analyzer/migration-analyzer';
+import type { MigrationFramework, FrameworkParser } from './models/parser.js';
+import type { MigrationOperation, VerificationResult } from './models/migration.js';
+import { MigrationAnalyzer } from './analyzer/migration-analyzer.js';
 import { 
     LaravelParser, 
     KnexParser, 
     PrismaParser, 
     TypeormParser, 
-    AlembicParser 
-} from './parsers/migration-parsers';
+    AlembicParser,
+    SequelizeParser,
+    FlywayParser,
+    DjangoParser
+} from './parsers/migration-parsers.js';
 import {
     VerificationError,
     ParsingError,
@@ -19,7 +22,7 @@ import {
     isVerificationError,
     getErrorCode,
     getExitCode
-} from './utils/errors';
+} from './utils/errors.js';
 import {
     GuardrailConfig,
     VerificationFlags,
@@ -27,7 +30,7 @@ import {
     mergeConfig,
     validateConfig,
     parseFlags
-} from './config/guardrails';
+} from './config/guardrails.js';
 
 export type { 
     MigrationOperationType, 
@@ -37,9 +40,9 @@ export type {
     VerificationResult,
     ColumnDefinition,
     TableDefinition
-} from './models/migration';
+} from './models/migration.js';
 
-export type { MigrationFramework, ParsedMigration, FrameworkParser } from './models/parser';
+export type { MigrationFramework, ParsedMigration, FrameworkParser } from './models/parser.js';
 
 export type { GuardrailConfig, VerificationFlags };
 
@@ -48,7 +51,10 @@ const PARSERS: FrameworkParser[] = [
     new KnexParser(),
     new PrismaParser(),
     new TypeormParser(),
-    new AlembicParser()
+    new AlembicParser(),
+    new SequelizeParser(),
+    new FlywayParser(),
+    new DjangoParser()
 ];
 
 export class MigrationRollbackVerifier {
@@ -97,9 +103,15 @@ export class MigrationRollbackVerifier {
         const parsed = parser.parse(migrationContent, filePath);
         
         const upOps = this.flattenOperations(parsed.upOperations);
-        const downOps = this.flattenOperations(parsed.downOperations);
+        let downOps = this.flattenOperations(parsed.downOperations);
 
-        const result = this.analyzer.verifyRollback(upOps, downOps, filePath);
+        if (downOps.length === 0 && parsed.supportsNativeRollback === false) {
+            downOps = this.resolveRollbackOperations(parser, filePath);
+        }
+
+        const result = this.analyzer.verifyRollback(upOps, downOps, filePath, {
+            supportsNativeRollback: parsed.supportsNativeRollback !== false
+        });
         result.file.framework = parser.framework;
         
         if (this.config.failOnWarning && result.summary.warnings > 0) {
@@ -159,20 +171,17 @@ export class MigrationRollbackVerifier {
             return null;
         }
 
-        const extension = extname(filePath).toLowerCase();
-        const parserByExt = this.getParserByExtension(extension);
-        
-        if (parserByExt && this.isFrameworkAllowed(parserByExt.framework)) {
-            return parserByExt;
+        const extensionHint = this.getParserByExtension(extname(filePath).toLowerCase());
+
+        const candidates = PARSERS.filter(
+            parser => this.isFrameworkAllowed(parser.framework) && parser.canParse(content, filePath)
+        );
+
+        if (candidates.length > 0) {
+            return extensionHint && candidates.includes(extensionHint) ? extensionHint : candidates[0];
         }
 
-        for (const parser of PARSERS) {
-            if (this.isFrameworkAllowed(parser.framework) && parser.canParse(content, filePath)) {
-                return parser;
-            }
-        }
-
-        return null;
+        return extensionHint;
     }
 
     getSupportedFrameworks(): MigrationFramework[] {
@@ -213,7 +222,11 @@ export class MigrationRollbackVerifier {
         };
 
         const framework = extensionMap[extension];
-        return framework ? this.parserMap.get(framework) || null : null;
+        if (!framework || !this.isFrameworkAllowed(framework)) {
+            return null;
+        }
+
+        return this.parserMap.get(framework) || null;
     }
 
     private getMigrationFiles(directoryPath: string, recursive: boolean): string[] {
@@ -248,8 +261,39 @@ export class MigrationRollbackVerifier {
         return validExtensions.includes(extension) && isMigrationByName;
     }
 
-    private flattenOperations(operations: unknown[]): MigrationOperation[] {
-        const result: MigrationOperation[] = [];
+    /**
+     * Frameworks without a native down migration may ship an external rollback
+     * script next to the migration file (e.g. Prisma `down.sql`, Flyway `U<version>__*.sql`).
+     */
+    private resolveRollbackOperations(parser: FrameworkParser, filePath: string): MigrationOperation[] {
+        if (!parser.resolveRollbackPath) {
+            return [];
+        }
+
+        const rollbackPath = parser.resolveRollbackPath(filePath);
+        if (!rollbackPath) {
+            return [];
+        }
+
+        const rollbackStats = this.validateFileAccess(rollbackPath);
+        if (!rollbackStats || rollbackStats.size > this.config.maxFileSize) {
+            return [];
+        }
+
+        try {
+            const rollbackContent = this.readFileSafely(rollbackPath);
+            const rollbackParsed = parser.parse(rollbackContent, rollbackPath);
+            const operations = this.flattenOperations(rollbackParsed.upOperations);
+
+            return operations.length > 0
+                ? operations
+                : this.flattenOperations(rollbackParsed.downOperations);
+        } catch {
+            return [];
+        }
+    }
+
+    private flattenOperations(operations: unknown[]): MigrationOperation[] {        const result: MigrationOperation[] = [];
         
         for (const op of operations) {
             if (Array.isArray(op)) {
@@ -370,14 +414,17 @@ export function runWithGuardrails(
     }
 }
 
-export { MigrationAnalyzer } from './analyzer/migration-analyzer';
+export { MigrationAnalyzer } from './analyzer/migration-analyzer.js';
 export { 
     LaravelParser, 
     KnexParser, 
     PrismaParser, 
     TypeormParser, 
-    AlembicParser 
-} from './parsers/migration-parsers';
+    AlembicParser,
+    SequelizeParser,
+    FlywayParser,
+    DjangoParser
+} from './parsers/migration-parsers.js';
 
 export {
     VerificationError,
@@ -388,11 +435,11 @@ export {
     isVerificationError,
     getErrorCode,
     getExitCode
-} from './utils/errors';
+} from './utils/errors.js';
 
 export {
     DEFAULT_GUARDRAIL_CONFIG,
     mergeConfig,
     validateConfig,
     parseFlags
-} from './config/guardrails';
+} from './config/guardrails.js';

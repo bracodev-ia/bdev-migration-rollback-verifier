@@ -1,13 +1,16 @@
-import type { MigrationFramework, ParsedMigration, FrameworkParser } from '../models/parser';
-import type { MigrationOperation, MigrationOperationType } from '../models/migration';
+import { existsSync, readdirSync } from 'fs';
+import { basename, dirname, join } from 'path';
+import type { MigrationFramework, ParsedMigration, FrameworkParser } from '../models/parser.js';
+import type { MigrationOperation, MigrationOperationType } from '../models/migration.js';
+import { extractSqlOperations } from './sql-parser.js';
 
 export class LaravelParser implements FrameworkParser {
     framework: MigrationFramework = 'laravel';
 
     canParse(content: string): boolean {
         return content.includes('Schema::') || 
-               content.includes('Blueprint') || 
-               content.includes('class Migration');
+               content.includes('Blueprint') ||
+               content.includes('Illuminate\\Database\\Migrations');
     }
 
     parse(content: string, filePath: string): ParsedMigration {
@@ -31,7 +34,7 @@ export class LaravelParser implements FrameworkParser {
 
     private extractMethodBody(content: string, methodName: string): string | null {
         const methodPattern = new RegExp(
-            `public\\s+function\\s+${methodName}\\s*\\(\\s*\\)\\s*\\{`,
+            `public\\s+function\\s+${methodName}\\s*\\(\\s*\\)\\s*(?::\\s*[^{;]+)?\\{`,
             'g'
         );
         
@@ -168,10 +171,10 @@ export class KnexParser implements FrameworkParser {
     framework: MigrationFramework = 'knex';
 
     canParse(content: string): boolean {
-        return content.includes('.createTable') || 
-               content.includes('.dropTable') ||
+        return content.includes('knex.schema') ||
                content.includes('knex.') ||
-               content.includes('.alterTable');
+               /exports\.(up|down)\s*=/.test(content) ||
+               /export\s+(?:async\s+)?function\s+(?:up|down)\s*\(/.test(content);
     }
 
     parse(content: string, filePath: string): ParsedMigration {
@@ -232,29 +235,35 @@ export class PrismaParser implements FrameworkParser {
     canParse(content: string): boolean {
         return content.includes('generator client') || 
                content.includes('datasource db') ||
+               /^\s*--\s*(CreateTable|AlterTable|DropTable|CreateIndex|DropIndex|AddForeignKey)/m.test(content) ||
                !!content.match(/migration\s+\d+/i);
     }
 
     parse(content: string, filePath: string): ParsedMigration {
-        const steps: string[] = [];
-        const stepMatches = content.matchAll(/\/\/\s*Step\s+(\d+)([\s\S]*?)(?=\/\/\s*Step|\z)/g);
-        
-        for (const match of stepMatches) {
-            steps.push(match[2]);
-        }
+        const descriptionMatch = filePath.match(/\d+_(.+?)(?:\/migration\.sql|\.sql|\.prisma)$/);
 
         return {
             framework: this.framework,
-            upOperations: steps,
+            upOperations: extractSqlOperations(content),
             downOperations: [],
+            supportsNativeRollback: false,
             metadata: {
-                description: filePath.replace(/\.(sql|prisma)$/, '').split('_').slice(2).join(' ')
+                description: descriptionMatch?.[1]?.replace(/_/g, ' ')
             }
         };
     }
 
-    extractOperations(operations: unknown[]): MigrationOperation[] {
-        return [];
+    resolveRollbackPath(filePath: string): string | null {
+        const directory = dirname(filePath);
+
+        for (const candidate of ['down.sql', 'rollback.sql']) {
+            const candidatePath = join(directory, candidate);
+            if (existsSync(candidatePath)) {
+                return candidatePath;
+            }
+        }
+
+        return null;
     }
 }
 
@@ -265,7 +274,7 @@ export class TypeormParser implements FrameworkParser {
         return content.includes('@Entity') || 
                content.includes('@PrimaryColumn') ||
                content.includes('MigrationInterface') ||
-               content.includes('class ') && content.includes('Migration');
+               /class\s+\w+\s+implements\s+Migration/.test(content);
     }
 
     parse(content: string, filePath: string): ParsedMigration {
@@ -490,44 +499,48 @@ export class SequelizeParser implements FrameworkParser {
 export class FlywayParser implements FrameworkParser {
     framework: MigrationFramework = 'flyway';
 
-    canParse(content: string): boolean {
-        return content.match(/V\d+__.*\.sql/) !== null ||
-               content.includes('CREATE TABLE') ||
+    canParse(content: string, filePath?: string): boolean {
+        const fileName = filePath ? basename(filePath) : '';
+
+        if (/^[VU]\d+__.*\.sql$/i.test(fileName)) {
+            return true;
+        }
+
+        return content.includes('CREATE TABLE') ||
                content.includes('ALTER TABLE');
     }
 
     parse(content: string, filePath: string): ParsedMigration {
-        const versionMatch = filePath.match(/V(\d+)__/);
-        
-        const upOperations: MigrationOperation[] = [];
-        
-        const createMatches = content.matchAll(/CREATE TABLE ['"]?(\w+)['"]?/gi);
-        for (const match of createMatches) {
-            upOperations.push({ type: 'create_table', tableName: match[1] });
-        }
-
-        const dropMatches = content.matchAll(/DROP TABLE ['"]?(\w+)['"]?/gi);
-        for (const match of dropMatches) {
-            upOperations.push({ type: 'drop_table', tableName: match[1] });
-        }
-
-        const alterMatches = content.matchAll(/ALTER TABLE ['"]?(\w+)['"]?/gi);
-        for (const match of alterMatches) {
-            upOperations.push({ type: 'alter_table', tableName: match[1] });
-        }
+        const versionMatch = filePath.match(/[VU](\d+)__/);
 
         return {
             framework: this.framework,
-            upOperations,
+            upOperations: extractSqlOperations(content),
             downOperations: [],
+            supportsNativeRollback: false,
             metadata: {
                 version: versionMatch?.[1]
             }
         };
     }
 
-    extractOperations(operations: unknown[]): MigrationOperation[] {
-        return [];
+    resolveRollbackPath(filePath: string): string | null {
+        const versionMatch = basename(filePath).match(/^V(\d+)__/i);
+
+        if (!versionMatch) {
+            return null;
+        }
+
+        const directory = dirname(filePath);
+        const candidates = readdirSync(directory).filter(
+            entry => new RegExp(`^U${versionMatch[1]}__.*\\.sql$`, 'i').test(entry)
+        );
+
+        if (candidates.length === 0) {
+            return null;
+        }
+
+        return join(directory, candidates.sort()[0]);
     }
 }
 
@@ -535,9 +548,8 @@ export class DjangoParser implements FrameworkParser {
     framework: MigrationFramework = 'django';
 
     canParse(content: string): boolean {
-        return content.includes('class Migration') || 
-               content.includes('migrations.Migration') ||
-               content.includes('operations =');
+        return content.includes('migrations.Migration') || 
+               (content.includes('class Migration') && content.includes('operations ='));
     }
 
     parse(content: string, filePath: string): ParsedMigration {
