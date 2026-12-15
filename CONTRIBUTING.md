@@ -1,11 +1,11 @@
-# Contributing
+# Contributing to bdev-migration-rollback-verifier
 
 ## Development
 
 ```bash
-npm install
-npm run build
-npm test
+pnpm install
+pnpm build
+pnpm test
 ```
 
 ## Versioning
@@ -18,6 +18,8 @@ Follows SemVer:
 
 ## Commit Rules
 
-- Use Conventional Commits: `feat(bdev-migration-rollback-verifier): ...`
+- Use Conventional Commits with a leading emoji: `✨ feat(bdev-migration-rollback-verifier): ...`
 - Keep English in core files
-- Keep README.md (EN) and README.es.md (ES) in sync
+- Keep `README.md` (EN) and `README.es.md` (ES) in sync
+- Do not add code comments; use descriptive variable and function names
+- All contributions are licensed under the Apache License, Version 2.0

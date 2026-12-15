@@ -2,6 +2,25 @@
   "name": "bdev-migration-rollback-verifier",
   "version": "0.0.3",
   "description": "An AI agent skill that checks database migrations for valid rollback paths and destructive schema operations.",
+  "author": {
+    "name": "Brayan Rincón",
+    "email": "dev@braco.dev",
+    "url": "https://braco.dev"
+  },
+  "keywords": [
+    "opencode",
+    "ai-agent",
+    "agent-skill",
+    "database",
+    "migrations",
+    "rollback",
+    "schema",
+    "sql",
+    "devops",
+    "ci-cd",
+    "bdev"
+  ],
+  "license": "Apache-2.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -30,11 +49,9 @@
     "type": "git",
     "url": "git+https://github.com/bracodev-ia/bdev-migration-rollback-verifier.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "bugs": {
-    "url": "https://github.com/bracodev-ia/bdev-migration-rollback-verifier/issues"
+    "url": "https://github.com/bracodev-ia/bdev-migration-rollback-verifier/issues",
+    "email": "dev@braco.dev"
   },
   "homepage": "https://github.com/bracodev-ia/bdev-migration-rollback-verifier#readme",
   "devDependencies": {

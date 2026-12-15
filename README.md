@@ -1,21 +1,20 @@
-
-
 <p align="center">
-  <img src="./splash.webp" alt="Migration Rollback Verifier" width="400" />
+  <img src="./splash.webp" alt="Migration Rollback Verifier" />
 </p>
 
-<p align="center">
-  <a href="#-features">Features</a> •
+<p>
+  <a href="#features">Features</a> •
   <a href="#installation">Install</a> •
   <a href="#usage">Usage</a> •
   <a href="#supported-frameworks">Supported</a> •
   <a href="#verification-rules">Rules</a> •
   <a href="#guardrails--verification">Guardrails</a> •
-  <a href="#contributing">Contribute</a>
+  <a href="#contributing">Contribute</a> •
+  <a href="#license">License</a>
 </p>
 
-<div align="center">
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-06B6D4.svg)](./LICENSE)
 [![opencode](https://img.shields.io/badge/opencode-validated-green)](./BADGES.md)
 [![codex](https://img.shields.io/badge/codex-validated-green)](./BADGES.md)
 [![claude](https://img.shields.io/badge/claude-validated-green)](./BADGES.md)
@@ -31,7 +30,6 @@
 
 🌐 **English** | [Español](README.es.md)
 
-</div>
 
 ## Features
 
@@ -45,7 +43,7 @@
 
 ## Repository Structure
 
-```
+```text
 src/
 ├── index.ts                      # Main entry point
 ├── models/
@@ -60,7 +58,7 @@ src/
 ## Installation
 
 ```bash
-npm install
+pnpm install
 ```
 
 ## Usage
@@ -68,7 +66,7 @@ npm install
 ### CLI
 
 ```bash
-npx bdev-migration-rollback-verifier <path> [--strict] [--json] [--verbose]
+pnpm dlx bdev-migration-rollback-verifier <path> [--strict] [--json] [--verbose]
 ```
 
 | Option | Description |
@@ -163,13 +161,13 @@ See [evals/evals.json](./evals/evals.json) for benchmark scenarios.
 
 ```bash
 # Verify single migration
-npx bdev-migration-rollback-verifier ./migrations/2024_01_01_create_users.php
+pnpm dlx bdev-migration-rollback-verifier ./migrations/2024_01_01_create_users.php
 
 # Verify entire directory
-npx bdev-migration-rollback-verifier ./database/migrations
+pnpm dlx bdev-migration-rollback-verifier ./database/migrations
 
 # Strict mode (fail on warnings)
-npx bdev-migration-rollback-verifier ./migrations --strict
+pnpm dlx bdev-migration-rollback-verifier ./migrations --strict
 ```
 
 ## Contributing
@@ -178,4 +176,8 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 
-[MIT License](./LICENSE)
+Licensed under the [Apache License 2.0](./LICENSE). See [NOTICE](./NOTICE) for attribution details.
+
+## Author
+
+**Brayan Rincón** (`bracodev` / `BDEV`) — [braco.dev](https://braco.dev) · `dev@braco.dev`

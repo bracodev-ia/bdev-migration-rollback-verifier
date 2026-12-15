@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="./splash.webp" alt="Migration Rollback Verifier" width="400" />
+  <img src="./splash.webp" alt="Migration Rollback Verifier"/>
 </p>
 
-<p align="center">
-  <a href="#-características">Características</a> •
+<p>
+  <a href="#características">Características</a> •
   <a href="#instalación">Instalar</a> •
   <a href="#uso">Uso</a> •
   <a href="#frameworks-soportados">Soportados</a> •
@@ -12,8 +12,9 @@
   <a href="#licencia">Licencia</a>
 </p>
 
-<div align="center">
+<div>
 
+[![Licencia: Apache 2.0](https://img.shields.io/badge/Licencia-Apache%202.0-06B6D4.svg)](./LICENSE)
 [![opencode](https://img.shields.io/badge/opencode-validated-green)](./BADGES.md)
 [![codex](https://img.shields.io/badge/codex-validated-green)](./BADGES.md)
 [![claude](https://img.shields.io/badge/claude-validated-green)](./BADGES.md)
@@ -45,7 +46,7 @@ Validado con [agent-skills-lint](https://github.com/swarmclawai/agent-skills-lin
 
 ## Estructura del Repositorio
 
-```
+```text
 src/
 ├── index.ts                      # Punto de entrada principal
 ├── models/
@@ -60,7 +61,7 @@ src/
 ## Instalación
 
 ```bash
-npm install
+pnpm install
 ```
 
 ## Uso
@@ -68,16 +69,16 @@ npm install
 ### CLI
 
 ```bash
-npx bdev-migration-rollback-verifier <ruta> [--strict] [--json] [--verbose]
+pnpm dlx bdev-migration-rollback-verifier <ruta> [--strict] [--json] [--verbose]
 ```
 
-| Opción | Descripción |
-|--------|-------------|
-| `--strict`, `-s` | Tratar las advertencias como errores |
-| `--json`, `-j` | Imprimir los resultados en JSON |
+| Opción            | Descripción                              |
+| ----------------- | ---------------------------------------- |
+| `--strict`, `-s`  | Tratar las advertencias como errores     |
+| `--json`, `-j`    | Imprimir los resultados en JSON          |
 | `--verbose`, `-v` | Imprimir códigos de error y stack traces |
-| `--help`, `-h` | Mostrar la ayuda |
-| `--version`, `-V` | Mostrar la versión |
+| `--help`, `-h`    | Mostrar la ayuda                         |
+| `--version`, `-V` | Mostrar la versión                       |
 
 Códigos de salida: `0` válido, `1` se encontraron errores (o advertencias con `--strict`), `5` entrada inválida.
 
@@ -163,13 +164,13 @@ Ver [evals/evals.json](./evals/evals.json) para escenarios de evaluación.
 
 ```bash
 # Verificar una migración
-npx bdev-migration-rollback-verifier ./migrations/2024_01_01_create_users.php
+pnpm dlx bdev-migration-rollback-verifier ./migrations/2024_01_01_create_users.php
 
 # Verificar todo un directorio
-npx bdev-migration-rollback-verifier ./database/migrations
+pnpm dlx bdev-migration-rollback-verifier ./database/migrations
 
 # Modo estricto (fallar en advertencias)
-npx bdev-migration-rollback-verifier ./migrations --strict
+pnpm dlx bdev-migration-rollback-verifier ./migrations --strict
 ```
 
 ## Contribuir
@@ -178,4 +179,8 @@ Ver [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Licencia
 
-[Licencia MIT](./LICENSE)
+Licenciado bajo [Apache License 2.0](./LICENSE). Ver [NOTICE](./NOTICE) para detalles de atribución.
+
+## Autor
+
+**Brayan Rincón** (`bracodev` / `BDEV`) — [braco.dev](https://braco.dev) · `dev@braco.dev`
