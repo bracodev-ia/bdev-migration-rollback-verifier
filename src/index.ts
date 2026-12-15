@@ -103,9 +103,15 @@ export class MigrationRollbackVerifier {
         const parsed = parser.parse(migrationContent, filePath);
         
         const upOps = this.flattenOperations(parsed.upOperations);
-        const downOps = this.flattenOperations(parsed.downOperations);
+        let downOps = this.flattenOperations(parsed.downOperations);
 
-        const result = this.analyzer.verifyRollback(upOps, downOps, filePath);
+        if (downOps.length === 0 && parsed.supportsNativeRollback === false) {
+            downOps = this.resolveRollbackOperations(parser, filePath);
+        }
+
+        const result = this.analyzer.verifyRollback(upOps, downOps, filePath, {
+            supportsNativeRollback: parsed.supportsNativeRollback !== false
+        });
         result.file.framework = parser.framework;
         
         if (this.config.failOnWarning && result.summary.warnings > 0) {
@@ -255,8 +261,39 @@ export class MigrationRollbackVerifier {
         return validExtensions.includes(extension) && isMigrationByName;
     }
 
-    private flattenOperations(operations: unknown[]): MigrationOperation[] {
-        const result: MigrationOperation[] = [];
+    /**
+     * Frameworks without a native down migration may ship an external rollback
+     * script next to the migration file (e.g. Prisma `down.sql`, Flyway `U<version>__*.sql`).
+     */
+    private resolveRollbackOperations(parser: FrameworkParser, filePath: string): MigrationOperation[] {
+        if (!parser.resolveRollbackPath) {
+            return [];
+        }
+
+        const rollbackPath = parser.resolveRollbackPath(filePath);
+        if (!rollbackPath) {
+            return [];
+        }
+
+        const rollbackStats = this.validateFileAccess(rollbackPath);
+        if (!rollbackStats || rollbackStats.size > this.config.maxFileSize) {
+            return [];
+        }
+
+        try {
+            const rollbackContent = this.readFileSafely(rollbackPath);
+            const rollbackParsed = parser.parse(rollbackContent, rollbackPath);
+            const operations = this.flattenOperations(rollbackParsed.upOperations);
+
+            return operations.length > 0
+                ? operations
+                : this.flattenOperations(rollbackParsed.downOperations);
+        } catch {
+            return [];
+        }
+    }
+
+    private flattenOperations(operations: unknown[]): MigrationOperation[] {        const result: MigrationOperation[] = [];
         
         for (const op of operations) {
             if (Array.isArray(op)) {

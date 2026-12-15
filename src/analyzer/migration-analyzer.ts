@@ -29,11 +29,12 @@ export class MigrationAnalyzer {
     verifyRollback(
         upOperations: MigrationOperation[],
         downOperations: MigrationOperation[],
-        filePath: string
+        filePath: string,
+        options?: { supportsNativeRollback?: boolean }
     ): VerificationResult {
         const issues: VerificationIssue[] = [];
 
-        this.verifySymmetry(upOperations, downOperations, filePath, issues);
+        this.verifySymmetry(upOperations, downOperations, filePath, issues, options);
         this.checkDestructiveOperations(upOperations, filePath, issues);
         this.checkDestructiveOperations(downOperations, filePath, issues);
         this.verifyColumnDefaults(upOperations, filePath, issues);
@@ -66,8 +67,20 @@ export class MigrationAnalyzer {
         upOps: MigrationOperation[],
         downOps: MigrationOperation[],
         filePath: string,
-        issues: VerificationIssue[]
+        issues: VerificationIssue[],
+        options?: { supportsNativeRollback?: boolean }
     ): void {
+        if (downOps.length === 0 && options?.supportsNativeRollback === false) {
+            issues.push({
+                severity: 'warning',
+                code: 'NO_NATIVE_ROLLBACK',
+                message: 'This framework has no native rollback and no rollback script was found next to the migration',
+                filePath,
+                suggestedFix: 'Add a rollback script (e.g. down.sql, rollback.sql or U<version>__<description>.sql) or document the manual rollback procedure'
+            });
+            return;
+        }
+
         const upTypes = upOps.map(op => op.type);
         
         const rollbackTables = new Set(
