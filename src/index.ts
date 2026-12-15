@@ -165,20 +165,17 @@ export class MigrationRollbackVerifier {
             return null;
         }
 
-        const extension = extname(filePath).toLowerCase();
-        const parserByExt = this.getParserByExtension(extension);
-        
-        if (parserByExt && this.isFrameworkAllowed(parserByExt.framework)) {
-            return parserByExt;
+        const extensionHint = this.getParserByExtension(extname(filePath).toLowerCase());
+
+        const candidates = PARSERS.filter(
+            parser => this.isFrameworkAllowed(parser.framework) && parser.canParse(content, filePath)
+        );
+
+        if (candidates.length > 0) {
+            return extensionHint && candidates.includes(extensionHint) ? extensionHint : candidates[0];
         }
 
-        for (const parser of PARSERS) {
-            if (this.isFrameworkAllowed(parser.framework) && parser.canParse(content, filePath)) {
-                return parser;
-            }
-        }
-
-        return null;
+        return extensionHint;
     }
 
     getSupportedFrameworks(): MigrationFramework[] {
@@ -219,7 +216,11 @@ export class MigrationRollbackVerifier {
         };
 
         const framework = extensionMap[extension];
-        return framework ? this.parserMap.get(framework) || null : null;
+        if (!framework || !this.isFrameworkAllowed(framework)) {
+            return null;
+        }
+
+        return this.parserMap.get(framework) || null;
     }
 
     private getMigrationFiles(directoryPath: string, recursive: boolean): string[] {

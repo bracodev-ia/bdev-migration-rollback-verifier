@@ -6,8 +6,8 @@ export class LaravelParser implements FrameworkParser {
 
     canParse(content: string): boolean {
         return content.includes('Schema::') || 
-               content.includes('Blueprint') || 
-               content.includes('class Migration');
+               content.includes('Blueprint') ||
+               content.includes('Illuminate\\Database\\Migrations');
     }
 
     parse(content: string, filePath: string): ParsedMigration {
@@ -168,10 +168,10 @@ export class KnexParser implements FrameworkParser {
     framework: MigrationFramework = 'knex';
 
     canParse(content: string): boolean {
-        return content.includes('.createTable') || 
-               content.includes('.dropTable') ||
+        return content.includes('knex.schema') ||
                content.includes('knex.') ||
-               content.includes('.alterTable');
+               /exports\.(up|down)\s*=/.test(content) ||
+               /export\s+(?:async\s+)?function\s+(?:up|down)\s*\(/.test(content);
     }
 
     parse(content: string, filePath: string): ParsedMigration {
@@ -265,7 +265,7 @@ export class TypeormParser implements FrameworkParser {
         return content.includes('@Entity') || 
                content.includes('@PrimaryColumn') ||
                content.includes('MigrationInterface') ||
-               content.includes('class ') && content.includes('Migration');
+               /class\s+\w+\s+implements\s+Migration/.test(content);
     }
 
     parse(content: string, filePath: string): ParsedMigration {
@@ -535,9 +535,8 @@ export class DjangoParser implements FrameworkParser {
     framework: MigrationFramework = 'django';
 
     canParse(content: string): boolean {
-        return content.includes('class Migration') || 
-               content.includes('migrations.Migration') ||
-               content.includes('operations =');
+        return content.includes('migrations.Migration') || 
+               (content.includes('class Migration') && content.includes('operations ='));
     }
 
     parse(content: string, filePath: string): ParsedMigration {
